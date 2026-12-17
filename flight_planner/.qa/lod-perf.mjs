@@ -1,0 +1,18 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ channel: 'msedge', headless: true });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+let bytes = 0, reqs = 0;
+p.on('response', async r => { try { reqs++; const l = r.headers()['content-length']; if (l) bytes += +l; } catch {} });
+await p.goto('http://127.0.0.1:8767/', { waitUntil: 'domcontentloaded' });
+await p.waitForFunction(() => document.getElementById('point-status')?.textContent.includes('cụm'), null, { timeout: 30000 });
+await p.waitForTimeout(5000);
+console.log('overview status:', await p.textContent('#point-status'), 'requests:', reqs, 'MB:', (bytes/1e6).toFixed(1));
+const fps = await p.evaluate(() => new Promise(res => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(n / 2); }; requestAnimationFrame(f); }));
+console.log('overview fps (software GL headless):', fps);
+const m = await b.newPage({ viewport: { width: 390, height: 844 } });
+const errs = []; m.on('pageerror', e => errs.push(e.message));
+await m.goto('http://127.0.0.1:8767/', { waitUntil: 'domcontentloaded' });
+await m.waitForTimeout(5000);
+await m.screenshot({ path: 'lod-mobile.png' });
+console.log('mobile status:', await m.textContent('#point-status'), 'errors', errs);
+await b.close();

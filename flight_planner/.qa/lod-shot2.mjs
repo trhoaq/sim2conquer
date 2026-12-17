@@ -1,0 +1,36 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ channel: 'msedge', headless: true });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+p.on('pageerror', e => errors.push(e.message));
+p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ':' + m.text()); });
+await p.goto('http://127.0.0.1:8767/', { waitUntil: 'domcontentloaded' });
+await p.waitForFunction(() => document.getElementById('point-status')?.textContent.includes('cụm'), null, { timeout: 30000 });
+await p.selectOption('#projects', 'example');
+await p.click('#open');
+await p.waitForTimeout(1500);
+await p.click('#show-waypoints');
+await p.click('#check');
+await p.waitForTimeout(2500);
+console.log('route:', await p.textContent('#route-length'), '| rows:', (await p.textContent('#result-rows')).slice(0, 180));
+console.log('overview:', await p.textContent('#point-status'));
+await p.screenshot({ path: 'lod-1-overview.png' });
+await p.mouse.move(800, 450);
+for (let i = 0; i < 5; i++) { await p.mouse.wheel(0, -180); await p.waitForTimeout(450); }
+await p.waitForTimeout(2500);
+console.log('mid:', await p.textContent('#point-status'));
+await p.screenshot({ path: 'lod-2-mid.png' });
+for (let i = 0; i < 5; i++) { await p.mouse.wheel(0, -180); await p.waitForTimeout(450); }
+await p.waitForTimeout(2500);
+console.log('close:', await p.textContent('#point-status'));
+await p.screenshot({ path: 'lod-3-close.png' });
+await p.click('#perspective');
+await p.waitForTimeout(2500);
+console.log('3d:', await p.textContent('#point-status'));
+await p.screenshot({ path: 'lod-4-3d.png' });
+await p.click('#flight-volumes');
+await p.waitForTimeout(4000);
+console.log('volumes:', await p.textContent('#flight-volume-status'));
+await p.screenshot({ path: 'lod-5-3d-volumes.png' });
+console.log('errors', errors);
+await b.close();

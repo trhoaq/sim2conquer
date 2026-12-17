@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "name": "Mẫu nghiệm thu Plan B",
+  "coordinates": {
+    "horizontal_crs": "EPSG:5897",
+    "vertical_reference": "Source LAS Z in metres; vertical datum unverified",
+    "unit": "m"
+  },
+  "corridors": [
+    {
+      "id": "corridor-example",
+      "name": "Hành lang chữ U",
+      "width_m": 6.0,
+      "floor_m": 20.0,
+      "ceiling_m": 68.0,
+      "centerline": [
+        [
+          583228.25,
+          2326234.25
+        ],
+        [
+          583228.25,
+          2326254.25
+        ],
+        [
+          583248.25,
+          2326254.25
+        ],
+        [
+          583248.25,
+          2326234.25
+        ]
+      ],
+      "visible": true
+    }
+  ],
+  "route": {
+    "corridor_id": "corridor-example",
+    "waypoints": [
+      [
+        583228.25,
+        2326234.25,
+        65.0
+      ],
+      [
+        583248.25,
+        2326234.25,
+        65.0
+      ],
+      [
+        583248.25,
+        2326245.25,
+        65.0
+      ],
+      [
+        583248.25,
+        2326234.25,
+        23.75
+      ]
+    ],
+    "speed_mps": 8.0,
+    "clearance_m": 0.5
+  }
+}
