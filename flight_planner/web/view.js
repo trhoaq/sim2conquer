@@ -247,7 +247,8 @@ export class SurveyView {
     for (let i = 1; i < positions.length; i++) {
       const status = result?.segments[i - 1];
       const color = status?.occupied ? 0xff8177 : status?.outside_corridor ? 0xcba4ff : status?.unknown ? 0xfbc478 : 0xffedaa;
-      this.line([positions[i - 1], positions[i]], color);
+      const path = status?.path?.length >= 2 ? status.path : [waypoints[i - 1], waypoints[i]];
+      this.line(path.map(p => this.world(p)), color);
     }
     positions.forEach((position, index) => {
       const marker = new THREE.Mesh(new THREE.SphereGeometry(active === index ? 2.2 : 1.5, 12, 8), this.materialColor(active === index ? 0x67e8dc : 0xffebae));

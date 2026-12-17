@@ -85,6 +85,67 @@ def slab(interval, position, delta, low, high):
     return (a, b) if a <= b + EPS else None
 
 
+def _project_centerline(point, center):
+    """Closest point on the corridor centerline polyline to a 2D point."""
+    best = None
+    for index, (p, q) in enumerate(zip(center, center[1:])):
+        edge = q - p
+        length2 = float(edge @ edge)
+        t = 0.0 if length2 <= EPS else min(1.0, max(0.0, float((point - p) @ edge) / length2))
+        projected = p + t * edge
+        distance2 = float(((point - projected) ** 2).sum())
+        if best is None or distance2 < best[0] - EPS:
+            best = (distance2, index, t, projected)
+    return best
+
+
+def corridor_leg(a, b, centerline):
+    """Path from checkpoint a to b: enter the centerline, follow it, leave to b."""
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+    center = np.asarray(centerline, dtype=float)
+    pa = _project_centerline(a[:2], center)
+    pb = _project_centerline(b[:2], center)
+    if pa is None or pb is None:
+        return [[float(v) for v in a], [float(v) for v in b]]
+    sa = pa[1] + pa[2]
+    sb = pb[1] + pb[2]
+    xy = []
+
+    def push(point):
+        if not xy or math.hypot(*(point - xy[-1])) > 1e-6:
+            xy.append(np.asarray(point, dtype=float))
+
+    push(a[:2])
+    push(pa[3])
+    if sa <= sb:
+        for index in range(pa[1] + 1, pb[1] + 1):
+            push(center[index])
+    else:
+        for index in range(pa[1], pb[1], -1):
+            push(center[index])
+    push(pb[3])
+    push(b[:2])
+    cumulative = [0.0]
+    for p, q in zip(xy, xy[1:]):
+        cumulative.append(cumulative[-1] + math.hypot(*(q - p)))
+    total = cumulative[-1]
+    if total <= 1e-6:
+        return [[float(v) for v in a], [float(v) for v in b]]
+    return [[float(p[0]), float(p[1]), float(a[2] + (b[2] - a[2]) * s / total)]
+            for p, s in zip(xy, cumulative)]
+
+
+def route_legs(project):
+    """Per-leg corridor-following paths between consecutive checkpoints."""
+    route = project["route"]
+    corridor = next((c for c in project["corridors"] if c["id"] == route["corridor_id"]), None)
+    if corridor is None or len(route["waypoints"]) < 2:
+        raise ValueError("Chọn hành lang và thêm ít nhất hai waypoint để kiểm tra.")
+    return [corridor_leg(a, b, corridor["centerline"])
+            for a, b in zip(route["waypoints"], route["waypoints"][1:])]
+
+
 def in_corridor(a, b, corridor):
     if min(a[2], b[2]) < corridor["floor_m"] - EPS or max(a[2], b[2]) > corridor["ceiling_m"] + EPS:
         return False
@@ -198,43 +259,49 @@ class Grid:
     def check(self, project):
         route = project["route"]
         corridor = next((c for c in project["corridors"] if c["id"] == route["corridor_id"]), None)
-        if corridor is None or len(route["waypoints"]) < 2:
-            raise ValueError("Chọn hành lang và thêm ít nhất hai waypoint để kiểm tra.")
-        waypoints = np.asarray(route["waypoints"])
+        legs = route_legs(project)
         segments = []
-        for i, (a, b) in enumerate(zip(waypoints, waypoints[1:]), 1):
-            outside = bool(np.any(np.minimum(a, b) < self.origin) or np.any(np.maximum(a, b) >= self.upper))
-            segments.append({"from": i, "to": i + 1, "length_m": math.dist(a, b),
-                             "outside_corridor": not in_corridor(a, b, corridor),
-                             "occupied": self.hits(a, b, "occupied", route["clearance_m"]),
-                             "unknown": outside or self.hits(a, b, "unknown")})
+        for i, leg in enumerate(legs, 1):
+            points = np.asarray(leg, dtype=float)
+            length = float(np.sum(np.linalg.norm(np.diff(points, axis=0), axis=1)))
+            outside = False
+            occupied = False
+            unknown = False
+            for a, b in zip(points, points[1:]):
+                outside |= bool(np.any(np.minimum(a, b) < self.origin) or np.any(np.maximum(a, b) >= self.upper))
+                occupied |= self.hits(a, b, "occupied", route["clearance_m"])
+                unknown |= self.hits(a, b, "unknown")
+            segments.append({"from": i, "to": i + 1, "length_m": length,
+                             "outside_corridor": any(not in_corridor(a, b, corridor)
+                                                     for a, b in zip(points, points[1:])),
+                             "occupied": occupied, "unknown": outside or unknown,
+                             "path": leg})
         length = sum(segment["length_m"] for segment in segments)
         return {"length_m": length, "duration_s": length / route["speed_mps"], "segments": segments}
 
     def profile(self, project, step=0.25):
-        """Sample the route into a collision/distance profile for playback and charts."""
+        """Sample the corridor-following route into a collision/distance profile."""
         route = project["route"]
         corridor = next((c for c in project["corridors"] if c["id"] == route["corridor_id"]), None)
-        if corridor is None or len(route["waypoints"]) < 2:
-            raise ValueError("Chọn hành lang và thêm ít nhất hai waypoint để kiểm tra.")
-        waypoints = np.asarray(route["waypoints"])
         clearance = route["clearance_m"]
         samples = []
         distance = 0.0
-        for a, b in zip(waypoints, waypoints[1:]):
-            length = math.dist(a, b)
-            if length <= EPS:
-                continue
-            steps = max(1, int(math.ceil(length / step)))
-            for i in range(steps):
-                p = a + (b - a) * (i / steps)
-                q = a + (b - a) * ((i + 1) / steps)
-                distance += math.dist(p, q)
-                outside = bool(np.any(np.minimum(p, q) < self.origin) or np.any(np.maximum(p, q) >= self.upper))
-                samples.append({
-                    "d": distance, "x": float(p[0]), "y": float(p[1]), "z": float(p[2]),
-                    "blocked": self.hits(p, q, "occupied", clearance),
-                    "unknown": outside or self.hits(p, q, "unknown"),
-                    "outside_corridor": not in_corridor(p, q, corridor),
-                })
+        for leg in route_legs(project):
+            points = np.asarray(leg, dtype=float)
+            for a, b in zip(points, points[1:]):
+                length = float(np.linalg.norm(b - a))
+                if length <= EPS:
+                    continue
+                steps = max(1, int(math.ceil(length / step)))
+                for i in range(steps):
+                    p = a + (b - a) * (i / steps)
+                    q = a + (b - a) * ((i + 1) / steps)
+                    distance += float(np.linalg.norm(q - p))
+                    outside = bool(np.any(np.minimum(p, q) < self.origin) or np.any(np.maximum(p, q) >= self.upper))
+                    samples.append({
+                        "d": distance, "x": float(p[0]), "y": float(p[1]), "z": float(p[2]),
+                        "blocked": self.hits(p, q, "occupied", clearance),
+                        "unknown": outside or self.hits(p, q, "unknown"),
+                        "outside_corridor": not in_corridor(p, q, corridor),
+                    })
         return {"length_m": distance, "samples": samples}

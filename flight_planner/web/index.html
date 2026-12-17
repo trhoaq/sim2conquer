@@ -224,28 +224,30 @@
       </div>
     </div>
 
-    <section class="profile-panel overlay" id="profile-panel" aria-label="Mặt cắt dọc tuyến" hidden>
-      <div class="section-head">
-        <h2>Mặt cắt dọc</h2>
-        <div class="profile-legend" aria-hidden="true">
-          <span class="lg-line">Cao độ</span>
-          <span class="lg-band">Hành lang</span>
-          <span class="lg-blocked">Va chạm</span>
-          <span class="lg-unknown">Chưa quét</span>
+    <div class="side-panels">
+      <section class="profile-panel overlay" id="profile-panel" aria-label="Mặt cắt dọc tuyến" hidden>
+        <div class="section-head">
+          <h2>Mặt cắt dọc</h2>
+          <div class="profile-legend" aria-hidden="true">
+            <span class="lg-line">Cao độ</span>
+            <span class="lg-band">Hành lang</span>
+            <span class="lg-blocked">Va chạm</span>
+            <span class="lg-unknown">Chưa quét</span>
+          </div>
         </div>
-      </div>
-      <div id="profile-chart"></div>
-      <p class="profile-note">Bấm hoặc kéo trên đồ thị để xem vị trí; khi mô phỏng sẽ đồng bộ theo drone.</p>
-    </section>
+        <div id="profile-chart"></div>
+        <p class="profile-note">Bấm hoặc kéo trên đồ thị để xem vị trí; khi mô phỏng sẽ đồng bộ theo drone.</p>
+      </section>
 
-    <section class="results overlay" aria-label="Kết quả kiểm tra">
-      <div class="section-head">
-        <h2>Kết quả kiểm tra</h2>
-        <span id="route-length" class="route-summary"></span>
-      </div>
-      <div id="result-rows" aria-live="polite">Chọn hành lang và thêm ít nhất hai waypoint để kiểm tra.</div>
-      <p id="grid-note"></p>
-    </section>
+      <section class="results overlay" aria-label="Kết quả kiểm tra">
+        <div class="section-head">
+          <h2>Kết quả kiểm tra</h2>
+          <span id="route-length" class="route-summary"></span>
+        </div>
+        <div id="result-rows" aria-live="polite">Chọn hành lang và thêm ít nhất hai waypoint để kiểm tra.</div>
+        <p id="grid-note"></p>
+      </section>
+    </div>
   </section>
   <script type="module" src="/app.js"></script>
 </body>

@@ -5,8 +5,20 @@ from xml.sax.saxutils import escape
 
 import pyproj
 
+from planner import route_legs
+
 
 _TO_WGS84 = pyproj.Transformer.from_crs("EPSG:5897", "EPSG:4326", always_xy=True)
+
+
+def flight_path(project):
+    """Full corridor-following flight path in absolute project coordinates."""
+    path = []
+    for leg in route_legs(project):
+        for point in leg:
+            if not path or any(abs(a - b) > 1e-6 for a, b in zip(point, path[-1])):
+                path.append(point)
+    return path
 
 
 def to_lonlat(x, y):
@@ -16,6 +28,10 @@ def to_lonlat(x, y):
 
 def _points(project):
     return [(to_lonlat(p[0], p[1]), p[2]) for p in project["route"]["waypoints"]]
+
+
+def _path_points(project):
+    return [(to_lonlat(p[0], p[1]), p[2]) for p in flight_path(project)]
 
 
 def kml(project):
@@ -28,7 +44,7 @@ def kml(project):
         "    <Style id=\"route\"><LineStyle><color>ff54b4ff</color><width>3</width></LineStyle></Style>",
         "    <Style id=\"wp\"><IconStyle><color>ff54b4ff</color><scale>1.1</scale></IconStyle></Style>",
     ]
-    coords = " ".join(f"{lon:.8f},{lat:.8f},{z:.3f}" for (lon, lat), z in _points(project))
+    coords = " ".join(f"{lon:.8f},{lat:.8f},{z:.3f}" for (lon, lat), z in _path_points(project))
     if coords:
         parts += [
             "    <Placemark>",
@@ -58,13 +74,14 @@ def kml(project):
 def geojson(project):
     points = _points(project)
     features = []
-    if points:
+    path = _path_points(project)
+    if path:
         features.append({
             "type": "Feature",
             "properties": {"name": project["name"], "kind": "route"},
             "geometry": {
                 "type": "LineString",
-                "coordinates": [[lon, lat, z] for (lon, lat), z in points],
+                "coordinates": [[lon, lat, z] for (lon, lat), z in path],
             },
         })
     for index, ((lon, lat), z) in enumerate(points, 1):
@@ -83,7 +100,7 @@ def geojson(project):
 def qgc_plan(project):
     route = project["route"]
     items = []
-    for index, (waypoint, ((lon, lat), z)) in enumerate(zip(route["waypoints"], _points(project)), 1):
+    for index, ((lon, lat), z) in enumerate(_path_points(project), 1):
         items.append({
             "type": "SimpleItem",
             "autoContinue": True,

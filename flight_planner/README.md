@@ -36,11 +36,11 @@ Mở [Web 3D trên máy này](http://127.0.0.1:8765). Chọn **Mẫu nghiệm th
 
 | Đoạn | Vượt hành lang | Chạm ô có điểm đo | Chưa quan sát |
 | --- | --- | --- | --- |
-| 1 → 2 | Có | Không | Có |
+| 1 → 2 | Không | Không | Có |
 | 2 → 3 | Không | Không | Có |
 | 3 → 4 | Không | Có | Có |
 
-Tổng chiều dài mẫu là **73,69 m**, thời gian dự kiến **9,21 s** ở **8 m/s**. Hai đầu của đoạn 1 → 2 đều nằm trong hành lang chữ U, còn đường thẳng nối hai đầu đi qua phần giữa bên ngoài hành lang. Waypoint 4 trùng tâm một ô có điểm đo. Dùng waypoint này đối chiếu vị trí với point cloud trên cả hai giao diện. Sai số quy đổi kỳ vọng tối đa 1 cm. Có thể nhìn từ trên và từ góc 3D để đối chiếu cả mặt bằng và cao độ.
+Tổng chiều dài mẫu là **113,69 m**, thời gian dự kiến **14,21 s** ở **8 m/s**. Waypoint là checkpoint; giữa hai checkpoint drone bay theo đường tâm hành lang nên đoạn 1 → 2 bám hành lang chữ U dài 60 m. Waypoint 4 trùng tâm một ô có điểm đo. Dùng waypoint này đối chiếu vị trí với point cloud trên cả hai giao diện. Sai số quy đổi kỳ vọng tối đa 1 cm. Có thể nhìn từ trên và từ góc 3D để đối chiếu cả mặt bằng và cao độ.
 
 ## Tọa độ và lưu dự án
 
